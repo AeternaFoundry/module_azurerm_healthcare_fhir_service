@@ -66,6 +66,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.healthcare_fhir_services : (
+        can(regex("^[0-9a-zA-Z][-0-9a-zA-Z]{1,22}[0-9a-zA-Z]$", v.name))
+      )
+    ])
+    error_message = "The service name must start with a letter or number.  The account name can contain letters, numbers, and dashes. The final character must be a letter or a number. The service name length must be from 3 to 24 characters."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -90,6 +98,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.healthcare_fhir_services : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
+        v.kind == null || (contains(["fhir-R4", "fhir-Stu3"], v.kind))
+      )
+    ])
+    error_message = "must be one of: fhir-R4, fhir-Stu3"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
         v.access_policy_object_ids == null || (alltrue([for x in v.access_policy_object_ids : can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", x))]))
       )
     ])
@@ -102,6 +126,14 @@ EOT
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned"
   }
   validation {
     condition = alltrue([
@@ -183,6 +215,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
