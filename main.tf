@@ -44,5 +44,15 @@ resource "azurerm_healthcare_fhir_service" "healthcare_fhir_services" {
       login_server = oci_artifact.value.login_server
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
