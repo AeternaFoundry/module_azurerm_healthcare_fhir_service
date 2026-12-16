@@ -117,10 +117,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.healthcare_fhir_services : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.workspace_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
         v.kind == null || (contains(["fhir-R4", "fhir-Stu3"], v.kind))
       )
     ])
-    error_message = "must be one of: fhir-R4, fhir-Stu3"
+    error_message = "must be one of: \"fhir-R4\", \"fhir-Stu3\""
   }
   validation {
     condition = alltrue([
@@ -144,7 +160,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.healthcare_fhir_services : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -200,7 +224,7 @@ EOT
         v.cors == null || (alltrue([for x in v.cors.allowed_methods : contains(["DELETE", "GET", "HEAD", "MERGE", "POST", "OPTIONS", "PUT", "PATCH"], x)]))
       )
     ])
-    error_message = "must be one of: DELETE, GET, HEAD, MERGE, POST, OPTIONS, PUT, PATCH"
+    error_message = "must be one of: \"DELETE\", \"GET\", \"HEAD\", \"MERGE\", \"POST\", \"OPTIONS\", \"PUT\", \"PATCH\""
   }
   validation {
     condition = alltrue([
@@ -226,6 +250,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
